@@ -1,0 +1,32 @@
+# Node dependencies
+node_modules/
+
+# Environment variables
+.env
+
+# Logs
+logs/
+*.log
+
+# Build output (for React / Vite)
+dist/
+build/
+
+# OS or editor files
+.DS_Store
+.vscode/
+
+# Client-specific
+client/node_modules/
+client/dist/
+client/.env
+
+# Server-specific
+server/node_modules/
+server/dist/
+server/.env
+
+# Optional: lock files (if you want to ignore them, but usually they are kept)
+# package-lock.json
+# client/package-lock.json
+# server/package-lock.json
