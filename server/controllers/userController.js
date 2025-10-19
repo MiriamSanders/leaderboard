@@ -1,93 +1,80 @@
-import pool from '../services/connectdb.js';
+import userService from '../services/userService.js';
 
-// create a get n users from the database based on their ranking
-export const getTopUsers = async (n) => {
-    try {
-        const [rows] = await pool.query('SELECT * FROM users ORDER BY score DESC LIMIT ?', [n]);
-        return rows;
-    } catch (error) {
-        console.error('Error fetching top users:', error);
-        throw error;
-    }
+export const getTopUsersController = async (req, res) => {
+  const n = parseInt(req.params.n, 10);
+  if (isNaN(n) || n <= 0) {
+    return res.status(400).json({ error: 'Invalid number of users requested' });
+  }
+  try {
+    const users = await userService.getTopUsers(n);
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
 };
 
-// get 5 up and 5 down from a specific user
-export const getSurroundingUsers = async (userId) => {
-    try {
-        // Get current user's score
-        const [userRows] = await pool.query('SELECT score FROM users WHERE id = ?', [userId]);
-        if (userRows.length === 0) {
-            const err = new Error('User not found');
-            err.code = 'NOT_FOUND';
-            throw err;
-        }
-        const userScore = userRows[0].score;
-
-        // Calculate current user's rank (assuming higher score = better rank)
-        const [rankRows] = await pool.query('SELECT COUNT(*) AS `rank` FROM users WHERE score > ?', [userScore]);
-        const rank = rankRows[0].rank + 1;
-        console.log(rankRows);
-        // Get 5 users above and 5 below, plus current user
-        const [rows] = await pool.query(`
-            (
-                SELECT * FROM users WHERE score > ? ORDER BY score ASC LIMIT 5
-            )
-            UNION ALL
-            (
-                SELECT * FROM users WHERE id = ?
-            )
-            UNION ALL
-            (
-                SELECT * FROM users WHERE score < ? ORDER BY score DESC LIMIT 5
-            )
-            ORDER BY score DESC
-        `, [userScore, userId, userScore]);
-
-        return {
-            rank,              // Current user's rank
-            users: rows        // Surrounding users, including self
-        };
-    } catch (error) {
-        console.error('Error fetching surrounding users:', error);
-        throw error;
+export const getSurroundingUsersController = async (req, res) => {
+  const userId = parseInt(req.params.userId, 10);
+  if (isNaN(userId) || userId <= 0) {
+    return res.status(400).json({ error: 'Invalid user ID' });
+  }
+  try {
+    const users = await userService.getSurroundingUsers(userId);
+    res.json(users);
+  } catch (error) {
+    if (error.code === 'NOT_FOUND') {
+      return res.status(404).json({ error: 'User not found' });
     }
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
 };
 
-
-// add a new user to the database
-export const addUser = async (name, image) => {
-    try {
-        const [result] = await pool.query('INSERT INTO users (name, image, score) VALUES (?, ?, 0)', [name, image]);
-        return { id: result.insertId, name, image, score: 0 };
-    } catch (error) {
-        console.error('Error adding user:', error);
-        throw error;
-    }
+export const getLowestUsersController = async (req, res) => {
+  const n = parseInt(req.params.n, 10);
+  if (isNaN(n) || n <= 0) {
+    return res.status(400).json({ error: 'Invalid number of users requested' });
+  }
+  try {
+    const users = await userService.getLowestUsers(n);
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
 };
 
-// update a user's score
-export const updateUserScore = async (userId, newScore) => {
-    try {
-        const [result] = await pool.query('UPDATE users SET score = ? WHERE id = ?', [newScore, userId]);
-        if (result.affectedRows === 0) {
-            const err = new Error('User not found');
-            err.code = 'NOT_FOUND';
-            throw err;
-        }
-        return { userId, newScore };
-    } catch (error) {
-        console.error('Error updating user score:', error);
-        throw error;
-    }
+export const addUserController = async (req, res) => {
+  const { name, image } = req.body;
+  if (!name || typeof name !== 'string' || name.trim() === '') {
+    return res.status(400).json({ error: 'Name is required and must be a non-empty string' });
+  }
+  try {
+    const newUser = await userService.addUser(name.trim(), image || null);
+    res.status(201).json(newUser);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
 };
 
-//three last place players
-export const getLowestUsers = async (n) => {
-    try {
-        const [rows] = await pool.query('SELECT * FROM users ORDER BY score ASC LIMIT ?', [n]);
-        return rows;
-    } catch (error) {
-        console.error('Error fetching lowest users:', error);
-        throw error;
-    }       
+export const updateUserScoreController = async (req, res) => {
+  const userId = parseInt(req.params.userId, 10);
+  const { newScore } = req.body;
+
+  if (isNaN(userId) || userId <= 0) {
+    return res.status(400).json({ error: 'Invalid user ID' });
+  }
+
+  const score = parseInt(newScore, 10);
+  if (isNaN(score)) {
+    return res.status(400).json({ error: 'New score must be a valid number' });
+  }
+
+  try {
+    const updatedUser = await userService.updateUserScore(userId, score);
+    res.json(updatedUser);
+  } catch (error) {
+    if (error.code === 'NOT_FOUND') {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
 };

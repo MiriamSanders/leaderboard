@@ -11,8 +11,6 @@ function App() {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)',
-        py: 4,
       }}
     >
       <Leaderboard sx={{ width: '100%', maxWidth: 600 }}>

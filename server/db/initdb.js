@@ -1,9 +1,9 @@
 import pool from './connectdb.js';
 
 async function initDB() {
-    try {
-        const connection = await pool.getConnection();
-        await connection.query(`
+  try {
+    const connection = await pool.getConnection();
+    await connection.query(`
       CREATE TABLE IF NOT EXISTS users (
         id INT AUTO_INCREMENT PRIMARY KEY,
         name VARCHAR(100) NOT NULL,
@@ -12,8 +12,8 @@ async function initDB() {
         INDEX idx_score (score)
       );
     `);
-            // Insert sample data
-        await connection.query(`
+    // Insert sample data
+    await connection.query(`
   INSERT INTO users (name, image, score)
   VALUES
     ('Alice', 'https://i.pravatar.cc/150?img=1', 1200),
@@ -23,13 +23,13 @@ async function initDB() {
   ON DUPLICATE KEY UPDATE score = VALUES(score);
 `);
 
-        console.log('Database initialized with sample data and score index');
-        connection.release();
-    } catch (err) {
-        console.error('Error initializing database:', err);
-    } finally {
-        process.exit();
-    }
+    console.log('Database initialized with sample data and score index');
+    connection.release();
+  } catch (err) {
+    console.error('Error initializing database:', err);
+  } finally {
+    process.exit();
+  }
 }
 
 initDB();
